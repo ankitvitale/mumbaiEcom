@@ -164,38 +164,7 @@ public class ProductService {
         return productRepository.save(existingProduct);
     }
 
-//    @Transactional
-//    public Product editProduct(Long id, ProductRequest productRequest, List<MultipartFile> images) throws IOException {
-//        Product existingProduct = productRepository.findById(id)
-//                .orElseThrow(() -> new RuntimeException("Product not found with id " + id));
-//
-//        existingProduct.setName(productRequest.getName());
-//        existingProduct.setDescription(productRequest.getDescription());
-//        existingProduct.setCategory(productRequest.getCategory());
-//        existingProduct.setPickupLocation(productRequest.getPickupLocation());
-//
-//        existingProduct.getVariants().clear();
-//
-//        List<VariantRequest> variantRequests = productRequest.getVariants();
-//        if (variantRequests != null && !variantRequests.isEmpty()) {
-//            for (int i = 0; i < variantRequests.size(); i++) {
-//                Variant variant = productMapper.toEntity(variantRequests.get(i));
-//                MultipartFile image = (images != null && i < images.size()) ? images.get(i) : null;
-//
-//                if (image != null) {
-//                    //       String imageUrl = imagesService.uploadFile(image);
-//                    //     variant.setImageUrl(imageUrl);
-//                    String imageUrl = imagesService.uploadFileToSpace(image);
-//                    imageUrls.add(imageUrl);
-//                }
-//
-//                variant.setProduct(existingProduct);
-//                existingProduct.getVariants().add(variant);
-//            }
-//        }
-//
-//        return productRepository.save(existingProduct);
-//    }
+
 
     public void deleteProduct(Long id) {
         if (!productRepository.existsById(id)) {
@@ -204,8 +173,26 @@ public class ProductService {
         productRepository.deleteById(id);
     }
 
-    public Product getProductById(Long id) {
-        return productRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product not found with id " + id));
+//    public Product getProductById(Long id) {
+//        return productRepository.findById(id)
+//                .orElseThrow(() -> new RuntimeException("Product not found with id " + id));
+//    }
+
+    public ProductResponseDto getProductById(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Product not found with ID: " + id));
+
+        double discountPercentage = getDiscountForCategory(product.getCategory());
+
+        ProductResponseDto dto = productMapper.toResponseDto(product);
+
+        dto.getVariants().forEach(variantDto -> {
+            variantDto.setDiscountedPrice(
+                    calculateDiscountedPrice(variantDto.getPrice(), discountPercentage)
+            );
+        });
+
+        return dto;
     }
+
 }

@@ -67,12 +67,16 @@ public class ProductController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/get/{id}")
-    public ResponseEntity<Product> getProductById(@PathVariable Long id) {
-        Product product = productService.getProductById(id);
-        return ResponseEntity.ok(product);
-    }
+//    @GetMapping("/get/{id}")
+//    public ResponseEntity<Product> getProductById(@PathVariable Long id) {
+//        Product product = productService.getProductById(id);
+//        return ResponseEntity.ok(product);
+//    }
 
+    @GetMapping("/get/{id}")
+    public ResponseEntity<ProductResponseDto> getProductById(@PathVariable Long id) {
+        return ResponseEntity.ok(productService.getProductById(id));
+    }
 
 
 }

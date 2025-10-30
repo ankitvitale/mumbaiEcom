@@ -29,7 +29,7 @@ public class SecurityConfig {
             "/api/forgot-password",
             "/api/reset-password",
             "api/product/getAll",
-            "/api/Product/{id}",
+            "/api/product/get/{id}",
             "/api/allBanner",
             "/api/Banner/{id}",
             "/api/by-category",

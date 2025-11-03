@@ -1,9 +1,7 @@
 package com.mumbaiE_com.Entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import com.mumbaiE_com.Entity.enumerations.DiscountType;
+import jakarta.persistence.*;
 
 @Entity
 public class Banner {
@@ -15,6 +13,12 @@ public class Banner {
     private String category;
     private double discount; // in percentage
 
+
+
+    @Enumerated(EnumType.STRING)
+    private DiscountType discountType; // CATEGORY or PRODUCT
+
+    private Long productId; // Only used when discountType = PRODUCT
     public Long getId() {
         return id;
     }
@@ -53,5 +57,21 @@ public class Banner {
 
     public void setDiscount(double discount) {
         this.discount = discount;
+    }
+
+    public DiscountType getDiscountType() {
+        return discountType;
+    }
+
+    public void setDiscountType(DiscountType discountType) {
+        this.discountType = discountType;
+    }
+
+    public Long getProductId() {
+        return productId;
+    }
+
+    public void setProductId(Long productId) {
+        this.productId = productId;
     }
 }

@@ -177,4 +177,15 @@ public class CartService {
 
         return cartMapper.toDtoResponse(cart); // ✅ using MapStruct here
     }
+
+    public int getCartItemCount(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+
+        Cart cart = cartRepository.findByUser(user)
+                .orElseThrow(() -> new EntityNotFoundException("Cart is empty"));
+
+        return cart.getCartItems().size(); // Assuming cart has a List<CartItem> items
+    }
+
 }

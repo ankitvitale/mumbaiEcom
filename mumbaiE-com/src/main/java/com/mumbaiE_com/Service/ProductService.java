@@ -88,44 +88,38 @@ public class ProductService {
     }
 
 
-    public List<ProductResponseDto> getAllProducts() {
-        return productRepository.findAll()
-                .stream()
-                .map(product -> {
-                    double discountPercentage = getDiscountForCategory(product.getCategory());
+public List<ProductResponseDto> getAllProducts() {
+    return productRepository.findAll()
+            .stream()
+            .map(product -> {
+                double discountPercentage = getDiscountForProductOrCategory(product.getId(), product.getCategory());
 
-                    ProductResponseDto dto = productMapper.toResponseDto(product);
+                ProductResponseDto dto = productMapper.toResponseDto(product);
 
-                    dto.getVariants().forEach(variantDto -> {
-                        variantDto.setDiscountedPrice(
-                                calculateDiscountedPrice(variantDto.getPrice(), discountPercentage)
-                        );
-                    });
+                dto.getVariants().forEach(variantDto -> {
+                    variantDto.setDiscountedPrice(
+                            calculateDiscountedPrice(variantDto.getPrice(), discountPercentage)
+                    );
+                });
 
-                    return dto;
-                })
-                .toList();
-    }
-
-    private double getDiscountForCategory(String category) {
-        // 1. First check directly in Banner
-        Optional<Banner> bannerOpt = bannerRepository.findByCategoryIgnoreCase(category);
-        if (bannerOpt.isPresent()) {
-            return bannerOpt.get().getDiscount();
+                return dto;
+            })
+            .toList();
+}
+    private double getDiscountForProductOrCategory(Long productId, String category) {
+        // 1️⃣ Product-wise discount (highest priority)
+        Optional<Banner> productBanner = bannerRepository.findByProductId(productId);
+        if (productBanner.isPresent()) {
+            return productBanner.get().getDiscount();
         }
 
-        // 2. If not found, check Categories table
-        Optional<Categories> categoryOpt = categorieRepository.findByCategoryNameIgnoreCase(category);
-        if (categoryOpt.isPresent()) {
-            String categoryName = categoryOpt.get().getCategoryName();
-
-            // 3. Try again in Banner with categoryName
-            return bannerRepository.findByCategoryIgnoreCase(categoryName)
-                    .map(Banner::getDiscount)
-                    .orElse(0.0);
+        // 2️⃣ Category-wise discount
+        Optional<Banner> categoryBanner = bannerRepository.findByCategoryIgnoreCase(category);
+        if (categoryBanner.isPresent()) {
+            return categoryBanner.get().getDiscount();
         }
 
-        // 4. No discount
+        // 3️⃣ No discount
         return 0.0;
     }
 
@@ -133,6 +127,25 @@ public class ProductService {
     private double calculateDiscountedPrice(double price, double discountPercentage) {
         return price - (price * discountPercentage / 100);
     }
+
+
+    public ProductResponseDto getProductById(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Product not found with ID: " + id));
+
+        double discountPercentage = getDiscountForProductOrCategory(product.getId(), product.getCategory());
+
+        ProductResponseDto dto = productMapper.toResponseDto(product);
+
+        dto.getVariants().forEach(variantDto -> {
+            variantDto.setDiscountedPrice(
+                    calculateDiscountedPrice(variantDto.getPrice(), discountPercentage)
+            );
+        });
+
+        return dto;
+    }
+
     @Transactional
     public Product editProduct(Long id, ProductRequest productRequest, List<MultipartFile> images) throws IOException {
         Product existingProduct = productRepository.findById(id)
@@ -173,26 +186,53 @@ public class ProductService {
         productRepository.deleteById(id);
     }
 
-//    public Product getProductById(Long id) {
-//        return productRepository.findById(id)
-//                .orElseThrow(() -> new RuntimeException("Product not found with id " + id));
+
+
+
+
+
+
+
+
+//    public List<ProductResponseDto> getAllProducts() {
+//        return productRepository.findAll()
+//                .stream()
+//                .map(product -> {
+//                    double discountPercentage = getDiscountForCategory(product.getCategory());
+//
+//                    ProductResponseDto dto = productMapper.toResponseDto(product);
+//
+//                    dto.getVariants().forEach(variantDto -> {
+//                        variantDto.setDiscountedPrice(
+//                                calculateDiscountedPrice(variantDto.getPrice(), discountPercentage)
+//                        );
+//                    });
+//
+//                    return dto;
+//                })
+//                .toList();
 //    }
-
-    public ProductResponseDto getProductById(Long id) {
-        Product product = productRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product not found with ID: " + id));
-
-        double discountPercentage = getDiscountForCategory(product.getCategory());
-
-        ProductResponseDto dto = productMapper.toResponseDto(product);
-
-        dto.getVariants().forEach(variantDto -> {
-            variantDto.setDiscountedPrice(
-                    calculateDiscountedPrice(variantDto.getPrice(), discountPercentage)
-            );
-        });
-
-        return dto;
-    }
+//
+//    private double getDiscountForCategory(String category) {
+//        // 1. First check directly in Banner
+//        Optional<Banner> bannerOpt = bannerRepository.findByCategoryIgnoreCase(category);
+//        if (bannerOpt.isPresent()) {
+//            return bannerOpt.get().getDiscount();
+//        }
+//
+//        // 2. If not found, check Categories table
+//        Optional<Categories> categoryOpt = categorieRepository.findByCategoryNameIgnoreCase(category);
+//        if (categoryOpt.isPresent()) {
+//            String categoryName = categoryOpt.get().getCategoryName();
+//
+//            // 3. Try again in Banner with categoryName
+//            return bannerRepository.findByCategoryIgnoreCase(categoryName)
+//                    .map(Banner::getDiscount)
+//                    .orElse(0.0);
+//        }
+//
+//        // 4. No discount
+//        return 0.0;
+//    }
 
 }

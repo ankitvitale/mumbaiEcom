@@ -7,6 +7,8 @@ import java.util.Optional;
 
 public interface BannerRepository extends JpaRepository<Banner, Long> {
     Optional<Banner> findByCategoryIgnoreCase(String category);
+    Optional<Banner> findByProductId(Long productId);
 
-  
+
+
 }

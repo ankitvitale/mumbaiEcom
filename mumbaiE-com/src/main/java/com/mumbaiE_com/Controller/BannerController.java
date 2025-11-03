@@ -1,6 +1,7 @@
 package com.mumbaiE_com.Controller;
 
 import com.mumbaiE_com.Entity.Banner;
+import com.mumbaiE_com.Entity.enumerations.DiscountType;
 import com.mumbaiE_com.Repository.BannerRepository;
 import com.mumbaiE_com.Service.ImageService;
 import jakarta.persistence.EntityNotFoundException;
@@ -27,25 +28,35 @@ public class BannerController {
     private BannerRepository bannerRepository;
 
 
+
+
     @PostMapping(value = "/addBanner", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('Admin')")
     public ResponseEntity<Banner> addBanner(
             @RequestParam("name") String name,
-            @RequestParam("category") String category,
+            @RequestParam("discountType") DiscountType discountType,
+            @RequestParam(value = "category", required = false) String category,
+            @RequestParam(value = "productId", required = false) Long productId,
             @RequestParam("discount") double discount,
-            @RequestParam(value = "image", required = false) MultipartFile image) throws IOException {
+            @RequestParam(value = "image", required = false) MultipartFile image
+    ) throws IOException {
 
         Banner banner = new Banner();
         banner.setName(name);
-        banner.setCategory(category);
+        banner.setDiscountType(discountType);
         banner.setDiscount(discount);
-     //   banner.setImage(null);
+
+        if (discountType == DiscountType.CATEGORY) {
+            banner.setCategory(category);
+            banner.setProductId(null);
+        } else if (discountType == DiscountType.PRODUCT) {
+            banner.setProductId(productId);
+            banner.setCategory(null);
+        }
 
         if (image != null && !image.isEmpty()) {
             String imageUrl = imageService.uploadFileToSpace(image);
             banner.setImage(imageUrl);
-        } else {
-            banner.setImage(null); // or set default placeholder URL
         }
 
         return new ResponseEntity<>(bannerRepository.save(banner), HttpStatus.CREATED);
@@ -53,7 +64,7 @@ public class BannerController {
 
 
     @GetMapping("/Banner/{id}")
-    @PreAuthorize("hasRole('Admin')")
+   // @PreAuthorize("hasRole('Admin')")
     public ResponseEntity<Banner> getBannerById(@PathVariable Long id) {
         Banner banner = bannerRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Banner with ID " + id + " not found"));
@@ -62,24 +73,38 @@ public class BannerController {
 
     // ✅ Get All Banners
     @GetMapping("/allBanner")
-    @PreAuthorize("hasRole('Admin')")
+ //   @PreAuthorize("hasRole('Admin')")
     public ResponseEntity<List<Banner>> getAllBanners() {
         return ResponseEntity.ok(bannerRepository.findAll());
     }
 
-    // ✅ Update Banner
-//    @PutMapping("/updateBanner/{id}")
+
+
+//    @PutMapping(value = "/updateBanner/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 //    @PreAuthorize("hasRole('Admin')")
-//    public ResponseEntity<Banner> updateBanner(@PathVariable Long id, @RequestBody Banner updatedBanner) {
-//        Banner banner = bannerRepository.findById(id)
-//                .orElseThrow(() -> new EntityNotFoundException("Banner with ID " + id + " not found"));
+//    public ResponseEntity<Banner> updateBanner(
+//            @PathVariable Long id,
+//            @RequestParam("name") String name,
+//            @RequestParam("category") String category,
+//            @RequestParam("discount") double discount,
+//            @RequestParam(value = "image", required = false) MultipartFile image) throws IOException {
 //
-//        banner.setName(updatedBanner.getName());
-//        banner.setImage(updatedBanner.getImage());
-//        banner.setCategory(updatedBanner.getCategory());
-//        banner.setDiscount(updatedBanner.getDiscount());
+//        Optional<Banner> existingBannerOpt = bannerRepository.findById(id);
+//        if (existingBannerOpt.isEmpty()) {
+//            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+//        }
 //
-//        return ResponseEntity.ok(bannerRepository.save(banner));
+//        Banner banner = existingBannerOpt.get();
+//        banner.setName(name);
+//        banner.setCategory(category);
+//        banner.setDiscount(discount);
+//
+//        if (image != null && !image.isEmpty()) {
+//            String imageUrl = imageService.uploadFileToSpace(image);
+//            banner.setImage(imageUrl);
+//        }
+//
+//        return new ResponseEntity<>(bannerRepository.save(banner), HttpStatus.OK);
 //    }
 
     @PutMapping(value = "/updateBanner/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -87,28 +112,35 @@ public class BannerController {
     public ResponseEntity<Banner> updateBanner(
             @PathVariable Long id,
             @RequestParam("name") String name,
-            @RequestParam("category") String category,
+            @RequestParam("discountType") DiscountType discountType,
+            @RequestParam(value = "category", required = false) String category,
+            @RequestParam(value = "productId", required = false) Long productId,
             @RequestParam("discount") double discount,
-            @RequestParam(value = "image", required = false) MultipartFile image) throws IOException {
+            @RequestParam(value = "image", required = false) MultipartFile image
+    ) throws IOException {
 
-        Optional<Banner> existingBannerOpt = bannerRepository.findById(id);
-        if (existingBannerOpt.isEmpty()) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        Banner existingBanner = bannerRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Banner not found with id: " + id));
+
+        existingBanner.setName(name);
+        existingBanner.setDiscountType(discountType);
+        existingBanner.setDiscount(discount);
+
+        if (discountType == DiscountType.CATEGORY) {
+            existingBanner.setCategory(category);
+            existingBanner.setProductId(null);
+        } else if (discountType == DiscountType.PRODUCT) {
+            existingBanner.setProductId(productId);
+            existingBanner.setCategory(null);
         }
-
-        Banner banner = existingBannerOpt.get();
-        banner.setName(name);
-        banner.setCategory(category);
-        banner.setDiscount(discount);
 
         if (image != null && !image.isEmpty()) {
             String imageUrl = imageService.uploadFileToSpace(image);
-            banner.setImage(imageUrl);
+            existingBanner.setImage(imageUrl);
         }
 
-        return new ResponseEntity<>(bannerRepository.save(banner), HttpStatus.OK);
+        return ResponseEntity.ok(bannerRepository.save(existingBanner));
     }
-
 
 
     // ✅ Delete Banner

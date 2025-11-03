@@ -52,6 +52,17 @@ public class CartController {
         }
     }
 
+    @GetMapping("/count")
+    @PreAuthorize("hasRole('User')")
+    public ResponseEntity<?> getCartCount(@AuthenticationPrincipal UserDetails userDetails) {
+        try {
+            int count = cartService.getCartItemCount(userDetails.getUsername());
+            return ResponseEntity.ok(Map.of("count", count));
+        } catch (EntityNotFoundException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
     @PostMapping("/updateQuantity")
     @PreAuthorize("hasRole('User')")
     public ResponseEntity<?> updateCartQuantity(@RequestParam Long id,
